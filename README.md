@@ -22,3 +22,6 @@ Practical experience using **Codex, OpenCode and Claude** is listed separately i
 
 ## Standalone repository
 This repository is extracted from the original independent [portfolio lab](https://github.com/Puchikboom/daniela-frias-creative-developer/tree/main/labs/repo-review-agent). Run the commands above from this repository's root unless a command changes directory. Standalone CI is configured; previous results refer to the original portfolio until the new runs complete.
+
+## Defensive file handling
+The scanner recognizes `.env` and `.env.*` files, skips non-regular files such as named pipes, and uses bounded reads. Regression tests cover these cases and verify that synthetic secret values never appear in reports. It is still intended for a stable, authorized local checkout, not an adversarial filesystem sandbox. Unquoted environment secrets are outside the current heuristic.
