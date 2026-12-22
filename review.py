@@ -35,7 +35,8 @@ def inspect(root: Path) -> dict:
         directories[:] = sorted(d for d in directories if d not in IGNORE and not (Path(directory)/d).is_symlink())
         for filename in sorted(filenames):
             p = Path(directory)/filename
-            if p.is_symlink() or p.suffix.lower() not in EXTENSIONS:
+            is_env = filename == '.env' or filename.startswith('.env.') or p.suffix.lower() == '.env'
+            if p.is_symlink() or not p.is_file() or (not is_env and p.suffix.lower() not in EXTENSIONS):
                 continue
             relative = p.relative_to(root).as_posix()
             if scanned >= 200:
@@ -45,7 +46,12 @@ def inspect(root: Path) -> dict:
                 if p.stat().st_size > 131072:
                     skipped.append(relative + ': too large')
                     continue
-                source = p.read_text(encoding='utf-8')
+                with p.open('rb') as handle:
+                    payload = handle.read(131073)
+                if len(payload) > 131072:
+                    skipped.append(relative + ': too large')
+                    continue
+                source = payload.decode('utf-8')
             except (OSError, UnicodeError):
                 skipped.append(relative + ': unreadable')
                 continue
@@ -54,7 +60,7 @@ def inspect(root: Path) -> dict:
                 # Never include source content or credential values in the report.
                 if SECRETS.search(line):
                     findings.append(Finding(relative, lineno, 'possible-secret', 'high', 'Review value privately and rotate if genuine'))
-                if p.suffix.lower() != '.env':
+                if not is_env:
                     for rule, regex, severity, note in RULES:
                         if regex.search(line):
                             findings.append(Finding(relative, lineno, rule, severity, note))
